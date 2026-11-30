@@ -1,0 +1,30 @@
+name: CI Java - Compilación y Pruebas
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Compilar, ejecutar pruebas y empaquetar JAR
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Prueba de humo en consola del JAR ejecutable
+        run: |
+          printf '3\n6\nWS-01\nRansomware\n0\n4\n5\n1000\n0\n5\n6\n\n0\n0\n' | java -jar dist/SimuladorCiberseguridad.jar > /dev/null
