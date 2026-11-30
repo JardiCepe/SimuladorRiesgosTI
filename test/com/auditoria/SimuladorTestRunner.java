@@ -51,6 +51,9 @@ public class SimuladorTestRunner {
         assertThrows(AuditoriaException.class, () -> ValidadorDatos.validarCodigoCVE("CVE-20-12"), "CVE malformado");
         assertThrows(AuditoriaException.class, () -> ValidadorDatos.validarPositivo(0.0, "Presupuesto"), "Presupuesto 0");
         assertThrows(AuditoriaException.class, () -> ValidadorDatos.validarFechaISO("2026-99-99"), "Fecha inválida");
+        assertThrows(AuditoriaException.class, () -> ValidadorDatos.validarFechaISO("2026-02-30"), "Fecha inexistente en calendario");
+        assertThrows(AuditoriaException.class, () -> ValidadorDatos.validarIPv4("192.168.01.10"), "IPv4 con cero a la izquierda");
+        assertThrows(AuditoriaException.class, () -> ValidadorDatos.validarRango(1.2, 0.0, 1.0, "Impacto"), "Rango CIA > 1.0");
         pruebasPasadas++;
     }
 
@@ -88,6 +91,16 @@ public class SimuladorTestRunner {
         // Alertas generadas
         List<String> alertas = inv.generarAlertasExposicion(srv);
         assertTrue(!alertas.isEmpty(), "Debe emitir alerta para puerto 445");
+
+        // Verificaciones inmediatas de existencia / unicidad
+        assertTrue(inv.existeActivoId("srv-1"), "Debe detectar ID existente sin importar mayúsculas");
+        assertTrue(!inv.existeActivoId("NO-EXISTE"), "ID inexistente debe dar false");
+        assertTrue(inv.buscarPorIP("10.0.0.10", null) != null, "Debe detectar IP ocupada");
+        assertTrue(inv.buscarPorIP("10.0.0.10", "SRV-1") == null, "Debe permitir misma IP al editar el propio activo");
+        assertTrue(srv.tienePuerto(445, "tcp"), "Debe detectar puerto existente");
+        assertTrue(srv.tieneNumeroPuerto(445), "Debe detectar número de puerto existente");
+        assertTrue(!srv.tieneNumeroPuerto(9999), "Puerto inexistente debe retornar false");
+        assertEquals(1, srv.buscarPuertosPorNumero(445).size(), "Debe retornar 1 coincidencia para puerto 445");
         pruebasPasadas++;
     }
 
@@ -106,9 +119,11 @@ public class SimuladorTestRunner {
         assertEquals("Crítico", crit.obtenerEtiquetaSeveridad(), "Etiqueta Crítico");
 
         motor.registrarVulnerabilidad(crit);
+        assertTrue(motor.existeCVE("cve-2020-0796"), "Debe detectar CVE existente en catálogo");
         Servidor srv = new Servidor("SRV-1", "10.0.0.5", "fs", "Windows Server 2019", "Archivos", true);
         srv.agregarPuerto(new PuertoServicio(445, "TCP", "SMB"));
         motor.asociarVulnerabilidadAActivo("CVE-2020-0796", srv);
+        assertTrue(motor.activoTieneCVE(srv, "CVE-2020-0796"), "Debe detectar CVE ya asociado al activo");
         assertTrue(motor.calcularSeveridadConsolidada(srv) >= 9.0, "Severidad consolidada del servidor");
         pruebasPasadas++;
     }
@@ -136,6 +151,19 @@ public class SimuladorTestRunner {
         sim.registrarEnlace(new EnlaceRed("L1", pc, srvA, "Troncal", true));
         sim.registrarEnlace(new EnlaceRed("L2", srvA, pc, "LAN", true));
         sim.registrarEnlace(new EnlaceRed("L3", srvA, srvSeguro, "LAN", false));
+
+        assertTrue(sim.existeEnlaceId("l1"), "Debe detectar enlace existente");
+        assertTrue(sim.existeEnlaceDuplicado("WS-1", "SRV-1", "Troncal", null), "Debe detectar enlace duplicado");
+        assertEquals(3, sim.listarEnlacesDeActivo("SRV-1").size(), "SRV-1 participa en 3 enlaces");
+        assertEquals("LNK-01", sim.generarSiguienteIdEnlace(), "Sin prefijo LNK- debe iniciar en LNK-01");
+        assertThrows(AuditoriaException.class,
+                () -> new EnlaceRed("L4", pc, pc, "LAN", true),
+                "Debe rechazar auto-enlace");
+        sim.registrarEnlace(new EnlaceRed("L4", pc, srvA, "WLAN", true));
+        assertThrows(AuditoriaException.class,
+                () -> sim.actualizarEnlace("L4", "Troncal", true),
+                "Debe rechazar actualizar enlace a un medio duplicado");
+        sim.eliminarEnlace("L4");
 
         double[][] matriz = sim.construirMatrizAdyacencia(inv.listarActivos());
         assertTrue(matriz[0][1] > 0.0, "Matriz debe reflejar enlace L1");
@@ -166,6 +194,7 @@ public class SimuladorTestRunner {
         opt.registrarAccion(new AccionMitigacion("M1", srv, v1, "Parche", 350.0, 4.0, 10.0));
         opt.registrarAccion(new AccionMitigacion("M2", srv, v2, "Parche", 250.0, 3.0, 8.0));
         opt.registrarAccion(new AccionMitigacion("M3", srv, v3, "Parche", 250.0, 2.0, 7.0));
+        assertTrue(opt.existeAccionId("m1"), "Debe detectar acción existente");
 
         assertThrows(AuditoriaException.class,
                 () -> opt.optimizarPlanMitigacion(-50.0, null),
@@ -179,6 +208,10 @@ public class SimuladorTestRunner {
         int aplicados = opt.aplicarPlan(plan);
         assertEquals(2, aplicados, "Debe aplicar 2 parches");
         assertEquals(1, srv.getVulnerabilidades().size(), "Debe quedar solo v1 sin mitigar");
+        assertEquals(3, opt.listarAccionesDeActivo("SRV-1").size(), "Debe listar 3 acciones del activo");
+        assertEquals(1, opt.listarAccionesDeCVE("CVE-2021-0001").size(), "Debe listar 1 acción para CVE-2021-0001");
+        opt.eliminarAccionesDeCVE("CVE-2021-0001");
+        assertEquals(0, opt.listarAccionesDeCVE("CVE-2021-0001").size(), "Debe limpiar acciones del CVE eliminado");
         pruebasPasadas++;
     }
 
@@ -190,9 +223,11 @@ public class SimuladorTestRunner {
         AuditoriaService aud = new AuditoriaService();
 
         DatosIniciales.cargarTopologiaPYME(inv, motor, sim, opt, aud);
+        assertTrue(aud.existePerfilId("aud-pyme-2026"), "Debe detectar perfil existente");
         assertEquals(6, inv.cantidadActivos(), "PYME debe tener 6 activos");
         assertEquals(5, motor.listarCatalogo().size(), "PYME debe tener 5 CVEs");
         assertEquals(7, sim.listarEnlaces().size(), "PYME debe tener 7 enlaces");
+        assertEquals("LNK-08", sim.generarSiguienteIdEnlace(), "Siguiente ID automático tras LNK-07 debe ser LNK-08");
         assertEquals(7, opt.listarAcciones().size(), "PYME debe tener 7 mitigaciones");
 
         ActivoRed pacienteCero = inv.buscarActivoPorId("WS-01");

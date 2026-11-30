@@ -135,6 +135,72 @@ public class SimuladorPropagacion {
         return enlace;
     }
 
+    public boolean existeEnlaceId(String idEnlace) {
+        if (idEnlace == null || idEnlace.trim().isEmpty()) {
+            return false;
+        }
+        return enlaces.containsKey(idEnlace.trim().toUpperCase());
+    }
+
+    public boolean existeEnlaceDuplicado(String idOrigen, String idDestino, String tipoMedio, String idExcluir) {
+        if (idOrigen == null || idDestino == null || tipoMedio == null) {
+            return false;
+        }
+        String origNorm = idOrigen.trim().toUpperCase();
+        String destNorm = idDestino.trim().toUpperCase();
+        String medioNorm = tipoMedio.trim();
+        String excluirNorm = idExcluir == null ? null : idExcluir.trim().toUpperCase();
+        for (EnlaceRed existente : enlaces.values()) {
+            if (excluirNorm != null && existente.getIdEnlace().equals(excluirNorm)) {
+                continue;
+            }
+            if (existente.getOrigen().getIdActivo().equals(origNorm)
+                    && existente.getDestino().getIdActivo().equals(destNorm)
+                    && existente.getTipoMedio().equalsIgnoreCase(medioNorm)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public String generarSiguienteIdEnlace() {
+        int maxNumero = 0;
+        for (String id : enlaces.keySet()) {
+            if (id != null && id.startsWith("LNK-")) {
+                String sufijo = id.substring(4);
+                try {
+                    int n = Integer.parseInt(sufijo);
+                    if (n > maxNumero) {
+                        maxNumero = n;
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        int siguiente = maxNumero + 1;
+        String candidato = String.format("LNK-%02d", siguiente);
+        while (enlaces.containsKey(candidato)) {
+            siguiente++;
+            candidato = String.format("LNK-%02d", siguiente);
+        }
+        return candidato;
+    }
+
+    public List<EnlaceRed> listarEnlacesDeActivo(String idActivo) {
+        List<EnlaceRed> vinculados = new ArrayList<>();
+        if (idActivo == null || idActivo.trim().isEmpty()) {
+            return vinculados;
+        }
+        String idNorm = idActivo.trim().toUpperCase();
+        for (EnlaceRed e : enlaces.values()) {
+            if (e.getOrigen().getIdActivo().equals(idNorm)
+                    || e.getDestino().getIdActivo().equals(idNorm)) {
+                vinculados.add(e);
+            }
+        }
+        return vinculados;
+    }
+
     public List<EnlaceRed> listarEnlaces() {
         return new ArrayList<>(enlaces.values());
     }
@@ -142,7 +208,18 @@ public class SimuladorPropagacion {
     public void actualizarEnlace(String idEnlace, String nuevoMedio, boolean activo)
             throws AuditoriaException {
         EnlaceRed enlace = buscarEnlacePorId(idEnlace);
-        enlace.setTipoMedio(nuevoMedio);
+        String medioValidado = ValidadorDatos.validarTipoMedio(nuevoMedio);
+        if (existeEnlaceDuplicado(
+                enlace.getOrigen().getIdActivo(),
+                enlace.getDestino().getIdActivo(),
+                medioValidado,
+                enlace.getIdEnlace())) {
+            throw new AuditoriaException(
+                    "Ya existe otro enlace " + medioValidado + " de "
+                            + enlace.getOrigen().getIdActivo() + " hacia "
+                            + enlace.getDestino().getIdActivo() + ".");
+        }
+        enlace.setTipoMedio(medioValidado);
         enlace.setActivo(activo);
     }
 

@@ -59,6 +59,52 @@ public abstract class ActivoRed {
         return false;
     }
 
+    public boolean tienePuerto(int numeroPuerto, String protocolo) {
+        if (protocolo == null) {
+            return false;
+        }
+        String protoNorm = protocolo.trim();
+        for (PuertoServicio existente : puertos) {
+            if (existente.getNumeroPuerto() == numeroPuerto
+                    && existente.getProtocolo().equalsIgnoreCase(protoNorm)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean tieneNumeroPuerto(int numeroPuerto) {
+        for (PuertoServicio existente : puertos) {
+            if (existente.getNumeroPuerto() == numeroPuerto) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public List<PuertoServicio> buscarPuertosPorNumero(int numeroPuerto) {
+        List<PuertoServicio> encontrados = new ArrayList<>();
+        for (PuertoServicio existente : puertos) {
+            if (existente.getNumeroPuerto() == numeroPuerto) {
+                encontrados.add(existente);
+            }
+        }
+        return encontrados;
+    }
+
+    public boolean tieneVulnerabilidad(String codigoCVE) {
+        if (codigoCVE == null) {
+            return false;
+        }
+        String buscado = codigoCVE.trim();
+        for (Vulnerabilidad v : vulnerabilidades) {
+            if (v.getCodigoCVE().equalsIgnoreCase(buscado)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Clasifica el nivel de exposición del activo según sus puertos abiertos (RF1.2)
     public String evaluarExposicion() {
         if (puertos.isEmpty()) {

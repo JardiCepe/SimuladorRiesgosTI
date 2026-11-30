@@ -101,6 +101,30 @@ public class GestorInventario {
         return alertas;
     }
 
+    public boolean existeActivoId(String idActivo) {
+        if (idActivo == null || idActivo.trim().isEmpty()) {
+            return false;
+        }
+        return activos.containsKey(idActivo.trim().toUpperCase());
+    }
+
+    public ActivoRed buscarPorIP(String ip, String idExcluir) {
+        if (ip == null || ip.trim().isEmpty()) {
+            return null;
+        }
+        String ipNorm = ip.trim();
+        String excluirNorm = idExcluir == null ? null : idExcluir.trim().toUpperCase();
+        for (ActivoRed existente : activos.values()) {
+            if (excluirNorm != null && existente.getIdActivo().equals(excluirNorm)) {
+                continue;
+            }
+            if (existente.getDireccionIP().equals(ipNorm)) {
+                return existente;
+            }
+        }
+        return null;
+    }
+
     public int cantidadActivos() {
         return activos.size();
     }

@@ -40,6 +40,20 @@ public class MotorCVSS {
         return v;
     }
 
+    public boolean existeCVE(String codigoCVE) {
+        if (codigoCVE == null || codigoCVE.trim().isEmpty()) {
+            return false;
+        }
+        return catalogoCVE.containsKey(codigoCVE.trim().toUpperCase());
+    }
+
+    public boolean activoTieneCVE(ActivoRed activo, String codigoCVE) {
+        if (activo == null || codigoCVE == null || codigoCVE.trim().isEmpty()) {
+            return false;
+        }
+        return activo.tieneVulnerabilidad(codigoCVE);
+    }
+
     public List<Vulnerabilidad> listarCatalogo() {
         return Collections.unmodifiableList(new ArrayList<>(catalogoCVE.values()));
     }

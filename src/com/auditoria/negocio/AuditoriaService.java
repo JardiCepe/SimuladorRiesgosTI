@@ -46,6 +46,13 @@ public class AuditoriaService {
         return perfil;
     }
 
+    public boolean existePerfilId(String idAuditoria) {
+        if (idAuditoria == null || idAuditoria.trim().isEmpty()) {
+            return false;
+        }
+        return perfiles.containsKey(idAuditoria.trim().toUpperCase());
+    }
+
     public List<ReporteAuditoria> listarPerfiles() {
         return new ArrayList<>(perfiles.values());
     }

@@ -88,6 +88,13 @@ public class OptimizadorMitigacion {
         return accion;
     }
 
+    public boolean existeAccionId(String idAccion) {
+        if (idAccion == null || idAccion.trim().isEmpty()) {
+            return false;
+        }
+        return acciones.containsKey(idAccion.trim().toUpperCase());
+    }
+
     public List<AccionMitigacion> listarAcciones() {
         return new ArrayList<>(acciones.values());
     }
@@ -125,6 +132,47 @@ public class OptimizadorMitigacion {
         Iterator<AccionMitigacion> it = acciones.values().iterator();
         while (it.hasNext()) {
             if (it.next().getActivo().getIdActivo().equals(idNorm)) {
+                it.remove();
+            }
+        }
+    }
+
+    public List<AccionMitigacion> listarAccionesDeActivo(String idActivo) {
+        List<AccionMitigacion> asociadas = new ArrayList<>();
+        if (idActivo == null || idActivo.trim().isEmpty()) {
+            return asociadas;
+        }
+        String idNorm = idActivo.trim().toUpperCase();
+        for (AccionMitigacion a : acciones.values()) {
+            if (a.getActivo().getIdActivo().equals(idNorm)) {
+                asociadas.add(a);
+            }
+        }
+        return asociadas;
+    }
+
+    public List<AccionMitigacion> listarAccionesDeCVE(String codigoCVE) {
+        List<AccionMitigacion> asociadas = new ArrayList<>();
+        if (codigoCVE == null || codigoCVE.trim().isEmpty()) {
+            return asociadas;
+        }
+        String cveNorm = codigoCVE.trim().toUpperCase();
+        for (AccionMitigacion a : acciones.values()) {
+            if (a.getVulnerabilidad().getCodigoCVE().equalsIgnoreCase(cveNorm)) {
+                asociadas.add(a);
+            }
+        }
+        return asociadas;
+    }
+
+    public void eliminarAccionesDeCVE(String codigoCVE) {
+        if (codigoCVE == null || codigoCVE.trim().isEmpty()) {
+            return;
+        }
+        String cveNorm = codigoCVE.trim().toUpperCase();
+        Iterator<AccionMitigacion> it = acciones.values().iterator();
+        while (it.hasNext()) {
+            if (it.next().getVulnerabilidad().getCodigoCVE().equalsIgnoreCase(cveNorm)) {
                 it.remove();
             }
         }
