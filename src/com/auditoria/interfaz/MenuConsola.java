@@ -1177,7 +1177,7 @@ public class MenuConsola {
             System.out.println("1. Listar perfiles de auditoría");
             System.out.println("2. Crear perfil de auditoría");
             System.out.println("3. Actualizar umbrales y validez de un perfil");
-            System.out.println("4. Seleccionar perfil activo");
+            System.out.println("4. Seleccionar o desactivar perfil activo");
             System.out.println("5. Eliminar perfil de auditoría");
             System.out.println("6. Ejecutar auditoría técnica y emitir dictamen");
             System.out.println("0. Volver al menú principal");
@@ -1266,37 +1266,67 @@ public class MenuConsola {
     }
 
     private void seleccionarPerfilAuditoria() {
-        ReporteAuditoria perfil = solicitarPerfilExistente();
-        if (perfil == null) {
+        if (auditoria.listarPerfiles().isEmpty()) {
+            System.out.println("No hay perfiles de auditoría configurados.");
             return;
         }
-        try {
-            auditoria.seleccionarPerfilActivo(perfil.getIdAuditoria());
-            System.out.println("Perfil activo cambiado a: " + auditoria.getPerfilActivo().getIdAuditoria());
-        } catch (AuditoriaException ex) {
-            System.out.println("[ERROR] " + ex.getMessage());
+        while (true) {
+            String entrada = leerTextoNoVacio(
+                    "ID del perfil a activar ('DESACTIVAR' para pasar el actual a inactivo, o 'SALIR' para cancelar): ");
+            if ("SALIR".equalsIgnoreCase(entrada)) {
+                return;
+            }
+            if ("DESACTIVAR".equalsIgnoreCase(entrada)) {
+                auditoria.desactivarPerfilActivo();
+                System.out.println("Perfil activo desactivado. Ningún perfil está en estado activo actualmente.");
+                return;
+            }
+            try {
+                auditoria.seleccionarPerfilActivo(entrada);
+                System.out.println("Perfil activo cambiado a: " + auditoria.getPerfilActivo().getIdAuditoria());
+                return;
+            } catch (AuditoriaException ex) {
+                System.out.println("[ERROR] " + ex.getMessage());
+            }
         }
     }
 
     private void eliminarPerfilAuditoria() {
-        ReporteAuditoria perfil = solicitarPerfilExistente();
-        if (perfil == null) {
+        List<ReporteAuditoria> lista = auditoria.listarPerfiles();
+        if (lista.isEmpty()) {
+            System.out.println("No hay perfiles de auditoría configurados.");
             return;
         }
+        boolean hayInactivos = false;
+        for (ReporteAuditoria item : lista) {
+            if (!auditoria.esPerfilActivo(item.getIdAuditoria())) {
+                hayInactivos = true;
+                break;
+            }
+        }
+        if (!hayInactivos) {
+            System.out.println("[ERROR] El único perfil configurado está en estado activo y no puede eliminarse directamente.");
+            System.out.println("Primero páselo a inactivo en la opción 4 ('DESACTIVAR' o creando y activando otro perfil).");
+            return;
+        }
+
+        ReporteAuditoria perfil;
+        while (true) {
+            perfil = solicitarPerfilExistente();
+            if (perfil == null) {
+                return;
+            }
+            if (auditoria.esPerfilActivo(perfil.getIdAuditoria())) {
+                System.out.println("[ERROR] No se puede eliminar el perfil " + perfil.getIdAuditoria()
+                        + " porque está en estado activo. Primero páselo a inactivo en la opción 4.");
+                continue;
+            }
+            break;
+        }
+
         System.out.printf("%nPerfil seleccionado: %s (Umbral CVSS <= %.1f | Cobertura >= %.1f%% | Vigencia: %s)%n",
                 perfil.getIdAuditoria(), perfil.getUmbralTolerancia(),
                 perfil.getPorcentajeCoberturaExigido(), perfil.getFechaValidez());
-        try {
-            ReporteAuditoria activoActual = auditoria.getPerfilActivo();
-            if (activoActual.getIdAuditoria().equals(perfil.getIdAuditoria())) {
-                if (auditoria.listarPerfiles().size() == 1) {
-                    System.out.println("[ADVERTENCIA] Es el único perfil configurado; si lo elimina no quedará ningún perfil activo para auditar.");
-                } else {
-                    System.out.println("[ADVERTENCIA] Este es el perfil activo por defecto; al eliminarlo se reasignará automáticamente otro perfil.");
-                }
-            }
-        } catch (AuditoriaException ignored) {
-        }
         if (!leerSiNo("¿Confirma eliminar el perfil de auditoría " + perfil.getIdAuditoria() + "?")) {
             System.out.println("Eliminación cancelada. No se realizaron cambios.");
             return;
@@ -1393,9 +1423,7 @@ public class MenuConsola {
             for (AccionMitigacion ac : optimizador.listarAcciones()) {
                 optimizador.eliminarAccion(ac.getIdAccion());
             }
-            for (ReporteAuditoria p : auditoria.listarPerfiles()) {
-                auditoria.eliminarPerfil(p.getIdAuditoria());
-            }
+            auditoria.reiniciarPerfiles();
 
             DatosIniciales.cargarTopologiaPYME(inventario, motorCVSS, simulador, optimizador, auditoria);
             simulador.reiniciarSimulacion();

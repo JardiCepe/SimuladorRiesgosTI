@@ -67,10 +67,12 @@ public class AuditoriaService {
 
     public ReporteAuditoria eliminarPerfil(String idAuditoria) throws AuditoriaException {
         ReporteAuditoria perfil = buscarPerfilPorId(idAuditoria);
-        perfiles.remove(perfil.getIdAuditoria());
         if (perfil.getIdAuditoria().equals(idPerfilActivo)) {
-            idPerfilActivo = perfiles.isEmpty() ? null : perfiles.keySet().iterator().next();
+            throw new AuditoriaException(
+                    "No se puede eliminar el perfil " + perfil.getIdAuditoria()
+                            + " porque está en estado activo. Primero seleccione otro perfil o desactívelo.");
         }
+        perfiles.remove(perfil.getIdAuditoria());
         return perfil;
     }
 
@@ -79,9 +81,25 @@ public class AuditoriaService {
         this.idPerfilActivo = perfil.getIdAuditoria();
     }
 
+    public void desactivarPerfilActivo() {
+        this.idPerfilActivo = null;
+    }
+
+    public void reiniciarPerfiles() {
+        this.perfiles.clear();
+        this.idPerfilActivo = null;
+    }
+
+    public boolean esPerfilActivo(String idAuditoria) {
+        if (idAuditoria == null || idPerfilActivo == null) {
+            return false;
+        }
+        return idPerfilActivo.equalsIgnoreCase(idAuditoria.trim());
+    }
+
     public ReporteAuditoria getPerfilActivo() throws AuditoriaException {
         if (idPerfilActivo == null || !perfiles.containsKey(idPerfilActivo)) {
-            throw new AuditoriaException("No hay ningún perfil de auditoría configurado.");
+            throw new AuditoriaException("No hay ningún perfil de auditoría activo.");
         }
         return perfiles.get(idPerfilActivo);
     }

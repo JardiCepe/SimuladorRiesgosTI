@@ -245,6 +245,15 @@ public class SimuladorTestRunner {
         opt.aplicarPlan(plan);
         ReporteAuditoria repPost = aud.ejecutarAuditoria(null, inv, opt, sim);
         assertTrue(repPost.getScoreGlobal() > scoreInicial, "El score global debe mejorar tras mitigar");
+
+        // No debe permitir eliminar el perfil activo hasta pasarlo a inactivo
+        assertThrows(AuditoriaException.class,
+                () -> aud.eliminarPerfil("AUD-PYME-2026"),
+                "Debe rechazar eliminar perfil mientras esté activo");
+        aud.desactivarPerfilActivo();
+        assertTrue(!aud.esPerfilActivo("AUD-PYME-2026"), "El perfil debe quedar inactivo tras desactivar");
+        aud.eliminarPerfil("AUD-PYME-2026");
+        assertEquals(0, aud.listarPerfiles().size(), "Debe permitir eliminar el perfil una vez inactivo");
         pruebasPasadas++;
     }
 
