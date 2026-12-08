@@ -1,6 +1,7 @@
 package com.auditoria;
 
 import com.auditoria.interfaz.MenuConsola;
+import com.auditoria.interfaz.gui.VentanaPrincipal;
 import com.auditoria.negocio.AuditoriaService;
 import com.auditoria.negocio.GestorInventario;
 import com.auditoria.negocio.MotorCVSS;
@@ -8,6 +9,9 @@ import com.auditoria.negocio.OptimizadorMitigacion;
 import com.auditoria.negocio.SimuladorPropagacion;
 import com.auditoria.util.AuditoriaException;
 import com.auditoria.util.DatosIniciales;
+
+import javax.swing.SwingUtilities;
+import java.awt.GraphicsEnvironment;
 
 public class Main {
 
@@ -24,7 +28,25 @@ public class Main {
             System.err.println("Advertencia al cargar datos iniciales: " + ex.getMessage());
         }
 
-        MenuConsola menu = new MenuConsola(inventario, motorCVSS, simulador, optimizador, auditoria);
-        menu.iniciar();
+        boolean modoConsola = GraphicsEnvironment.isHeadless();
+        if (args != null) {
+            for (String arg : args) {
+                if ("--cli".equalsIgnoreCase(arg)) {
+                    modoConsola = true;
+                    break;
+                }
+            }
+        }
+
+        if (modoConsola) {
+            MenuConsola menu = new MenuConsola(inventario, motorCVSS, simulador, optimizador, auditoria);
+            menu.iniciar();
+        } else {
+            SwingUtilities.invokeLater(() -> {
+                VentanaPrincipal ventana = new VentanaPrincipal(
+                        inventario, motorCVSS, simulador, optimizador, auditoria);
+                ventana.setVisible(true);
+            });
+        }
     }
 }
