@@ -48,8 +48,6 @@ public final class ComponentesUI {
      * Tarjeta con fondo blanco, esquinas redondeadas y borde sutil.
      */
     public static class PanelTarjeta extends JPanel {
-        private Color colorFondo = TemaUI.BG_SURFACE;
-        private Color colorBorde = TemaUI.BORDER;
         private int radio = TemaUI.RADIO_CARD;
 
         public PanelTarjeta() {
@@ -62,25 +60,15 @@ public final class ComponentesUI {
             setBorder(new EmptyBorder(16, 18, 16, 18));
         }
 
-        public void setColorFondo(Color colorFondo) {
-            this.colorFondo = colorFondo;
-            repaint();
-        }
-
-        public void setColorBorde(Color colorBorde) {
-            this.colorBorde = colorBorde;
-            repaint();
-        }
-
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             int w = getWidth();
             int h = getHeight();
-            g2.setColor(colorFondo);
+            g2.setColor(TemaUI.BG_SURFACE);
             g2.fillRoundRect(0, 0, w - 1, h - 1, radio, radio);
-            g2.setColor(colorBorde);
+            g2.setColor(TemaUI.BORDER);
             g2.drawRoundRect(0, 0, w - 1, h - 1, radio, radio);
             g2.dispose();
             super.paintComponent(g);
@@ -147,7 +135,7 @@ public final class ComponentesUI {
                     fg = Color.WHITE;
                 }
                 default -> {
-                    bg = hovered ? TemaUI.BG_SURFACE_ALT : Color.WHITE;
+                    bg = hovered ? TemaUI.BG_SURFACE_ALT : TemaUI.BG_SURFACE;
                     fg = isEnabled() ? TemaUI.TEXT_PRIMARY : TemaUI.TEXT_MUTED;
                     borde = TemaUI.BORDER_STRONG;
                 }
@@ -268,18 +256,13 @@ public final class ComponentesUI {
 
     public static void estilizarCampo(JComponent campo) {
         campo.setFont(TemaUI.FONT_CUERPO);
-        campo.setBackground(Color.WHITE);
-        campo.setForeground(TemaUI.TEXT_PRIMARY);
-        campo.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(TemaUI.BORDER_STRONG, 1),
-                new EmptyBorder(6, 10, 6, 10)));
+        campo.putClientProperty("FlatLaf.style", "arc: 8");
     }
 
     public static <T> JComboBox<T> crearCombo(T[] items) {
         JComboBox<T> combo = new JComboBox<>(items);
         combo.setFont(TemaUI.FONT_CUERPO);
-        combo.setBackground(Color.WHITE);
-        combo.setForeground(TemaUI.TEXT_PRIMARY);
+        combo.putClientProperty("FlatLaf.style", "arc: 8");
         return combo;
     }
 

@@ -1,5 +1,8 @@
 package com.auditoria.interfaz.gui;
 
+import com.formdev.flatlaf.FlatDarkLaf;
+import com.formdev.flatlaf.FlatLaf;
+import com.formdev.flatlaf.FlatLightLaf;
 import com.auditoria.negocio.AuditoriaService;
 import com.auditoria.negocio.GestorInventario;
 import com.auditoria.negocio.MotorCVSS;
@@ -195,9 +198,14 @@ public class VentanaPrincipal extends JFrame {
 
         JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         acciones.setOpaque(false);
+        ComponentesUI.BotonModerno btnTema = new ComponentesUI.BotonModerno(
+                "Modo Oscuro", ComponentesUI.VarianteBoton.SECUNDARIO);
+        btnTema.addActionListener(e -> alternarTema(btnTema, top));
+
         ComponentesUI.BotonModerno btnReiniciar = new ComponentesUI.BotonModerno(
                 "Reiniciar Escenario PYME", ComponentesUI.VarianteBoton.SECUNDARIO);
         btnReiniciar.addActionListener(e -> reiniciarEscenario());
+        acciones.add(btnTema);
         acciones.add(btnReiniciar);
 
         top.add(textos, BorderLayout.WEST);
@@ -234,6 +242,28 @@ public class VentanaPrincipal extends JFrame {
         panelM3.refrescar();
         panelM4.refrescar();
         panelM5.refrescar();
+    }
+
+    private void alternarTema(ComponentesUI.BotonModerno btnTema, JPanel topBar) {
+        boolean irAOscuro = !TemaUI.isModoOscuro();
+        TemaUI.setModoOscuro(irAOscuro);
+        if (irAOscuro) {
+            FlatDarkLaf.setup();
+            btnTema.setText("Modo Claro");
+        } else {
+            FlatLightLaf.setup();
+            btnTema.setText("Modo Oscuro");
+        }
+        FlatLaf.updateUI();
+        getContentPane().setBackground(TemaUI.BG_APP);
+        topBar.setBackground(TemaUI.BG_SURFACE);
+        topBar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, TemaUI.BORDER),
+                new EmptyBorder(14, 22, 14, 22)));
+        lblTituloVista.setForeground(TemaUI.TEXT_PRIMARY);
+        lblSubtituloVista.setForeground(TemaUI.TEXT_MUTED);
+        refrescarTodo();
+        repaint();
     }
 
     private void reiniciarEscenario() {

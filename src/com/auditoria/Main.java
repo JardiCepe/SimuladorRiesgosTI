@@ -1,5 +1,6 @@
 package com.auditoria;
 
+import com.formdev.flatlaf.FlatLightLaf;
 import com.auditoria.interfaz.MenuConsola;
 import com.auditoria.interfaz.gui.VentanaPrincipal;
 import com.auditoria.negocio.AuditoriaService;
@@ -42,6 +43,13 @@ public class Main {
             MenuConsola menu = new MenuConsola(inventario, motorCVSS, simulador, optimizador, auditoria);
             menu.iniciar();
         } else {
+            FlatLightLaf.setup();
+            javax.swing.UIManager.put("Button.arc", 8);
+            javax.swing.UIManager.put("Component.arc", 8);
+            javax.swing.UIManager.put("TextComponent.arc", 8);
+            javax.swing.UIManager.put("ScrollBar.width", 10);
+            javax.swing.UIManager.put("ScrollBar.thumbArc", 999);
+            javax.swing.UIManager.put("TitlePane.unifiedBackground", true);
             SwingUtilities.invokeLater(() -> {
                 VentanaPrincipal ventana = new VentanaPrincipal(
                         inventario, motorCVSS, simulador, optimizador, auditoria);
